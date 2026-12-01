@@ -713,9 +713,21 @@ em {
   border-right: 0;
 }
 
+.size-picker button {
+  position: relative;
+  isolation: isolate;
+}
+
 .size-picker button.selected {
-  background: var(--olive);
   color: var(--cream);
+}
+
+/* The olive block slides between sizes (Motion layoutId). */
+.size-highlight {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--olive);
 }
 
 .size-picker span,
@@ -1428,3 +1440,59 @@ footer {
 .catalogue-message{padding:18px;border:1px solid var(--line);margin-bottom:24px;line-height:1.6}.catalogue-message button{margin:0 12px;padding:8px 16px;border:1px solid var(--line);background:transparent}.request-confirmation{display:grid;align-content:center;gap:20px;flex:1;padding-block:32px}.request-confirmation h3{font-family:"Gloock",serif;font-size:32px}.request-confirmation p{font-size:16px;line-height:1.6}.add-button:disabled,.whatsapp-button:disabled{opacity:.55;cursor:not-allowed}button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:4px}.cart-drawer{visibility:hidden;transition:transform .4s cubic-bezier(.7,0,.2,1),visibility 0s .4s}.cart-drawer.open{visibility:visible;transition-delay:0s}.cart-drawer .customer-details input,.cart-drawer .customer-details textarea{font-size:16px}.customer-details label>span,.details-error,.drawer-footer>p{font-size:12px}.size-picker{grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}
 
 .header-actions{display:flex;align-items:center;justify-self:end;gap:16px}.staff-login{display:inline-flex;align-items:center;min-height:44px;font-size:14px;text-decoration:none;white-space:nowrap}.staff-login:hover{text-decoration:underline;text-underline-offset:4px}@media(max-width:600px){.header-actions{gap:10px}}
+
+/* Motion animations */
+.scroll-progress {
+  position: fixed;
+  z-index: 60;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--gold);
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+
+.hero h1 .line-mask {
+  display: block;
+  overflow: hidden;
+  /* Room for descenders and the italic overhang, without moving the lines apart. */
+  padding: 0 0.08em 0.12em 0;
+  margin-bottom: -0.12em;
+}
+
+.hero h1 .line-mask > span {
+  display: inline-block;
+  will-change: transform;
+}
+
+.story-grid figure,
+.ritual-image {
+  overflow: hidden;
+}
+
+.story-grid figure img,
+.ritual-image img {
+  display: block;
+}
+
+.copyright {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.copyright p {
+  margin: 0;
+}
+
+.copyright a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+.copyright a:hover {
+  color: #d8a92f;
+}

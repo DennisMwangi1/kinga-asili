@@ -1,5 +1,6 @@
 'use client';
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { AnimatePresence, MotionConfig, motion, useScroll, useSpring, useTransform, type Variants } from "motion/react";
 import {useDialog} from "@shared/use-dialog";
 import {eatDate,type Product,type RecordRow} from "@shared/domain";
 import {storefrontPath} from "@/lib/urls";
@@ -32,6 +33,31 @@ function BagIcon() {
   );
 }
 
+const ease = [0.22, 1, 0.36, 1] as const;
+/** Children with `variants={rise}` fade up one after another. */
+const stagger: Variants = { hidden: {}, show: { transition: { staggerChildren: 0.12, delayChildren: 0.1 } } };
+const rise: Variants = { hidden: { opacity: 0, y: 28 }, show: { opacity: 1, y: 0, transition: { duration: 0.8, ease } } };
+const lineUp: Variants = { hidden: { y: "110%" }, show: { y: "0%", transition: { duration: 1, ease } } };
+const inView = { initial: "hidden", whileInView: "show", viewport: { once: true, amount: 0.25 } } as const;
+
+/** Fades its content up the first time it scrolls into view. */
+function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
+  return (
+    <motion.div className={className} initial={{ opacity: 0, y: 36 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: 0.9, ease, delay }}>
+      {children}
+    </motion.div>
+  );
+}
+
+/**
+ * A photo that unveils upwards and settles from a slight zoom. Its container carries `{...inView}`:
+ * the browser does not report a fully clipped element as in view, so the photo cannot trigger itself.
+ */
+const unveil: Variants = { hidden: { clipPath: "inset(100% 0 0 0)", scale: 1.18 }, show: { clipPath: "inset(0% 0 0 0)", scale: 1, transition: { duration: 1.3, ease } } };
+function RevealImage({ src, alt }: { src: string; alt: string }) {
+  return <motion.img src={src} alt={alt} variants={unveil} />;
+}
+
 function LeafMark({ light = false }: { light?: boolean }) {
   return (
     <span className={`leaf-mark ${light ? "light" : ""}`} aria-hidden="true">
@@ -48,6 +74,9 @@ export default function Storefront() {
   const loadCatalogue=useCallback(async(quiet=false)=>{if(!quiet)setLoading(true);setCatalogueError('');try{const response=await fetch(storefrontPath('api/catalogue'),{cache:'no-store'});const result=await response.json();if(!response.ok)throw Error(result.error);setProducts(result.products);setBundles(result.bundles);}catch(error){setCatalogueError((error as Error).message);}finally{setLoading(false);}},[]);
   useEffect(()=>{void loadCatalogue();const refresh=()=>{if(document.visibilityState==='visible')void loadCatalogue(true);};const timer=window.setInterval(refresh,30000);window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);return()=>{window.clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};},[loadCatalogue]);
   const blends=catalogueBlends(products);
+  const { scrollY, scrollYProgress } = useScroll();
+  const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 30, restDelta: 0.001 });
+  const heroImageY = useTransform(scrollY, [0, 900], [0, 140]);
   const [cartOpen, setCartOpen] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [customer, setCustomer] = useState<CustomerDetails>({
@@ -101,8 +130,10 @@ export default function Storefront() {
   }
 
   return (
+    <MotionConfig reducedMotion="user">
     <main>
-      <header className="site-header">
+      <motion.div className="scroll-progress" style={{ scaleX: progress }} aria-hidden="true" />
+      <motion.header className="site-header" initial={{ opacity: 0, y: -24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease }}>
         <button
           className="menu-button"
           onClick={() => setMenuOpen(!menuOpen)}
@@ -118,12 +149,11 @@ export default function Storefront() {
           <small>Nature in every pour</small>
         </a>
         <div className="header-actions">
-          <a className="staff-login" href="/login" aria-label="Staff login">Login</a>
-          <button className="cart-button" onClick={() => setCartOpen(true)}>
+          <motion.button className="cart-button" onClick={() => setCartOpen(true)} whileTap={{ scale: 0.94 }}>
             <BagIcon />
             <span>Bag</span>
-            <b>{cartCount}</b>
-          </button>
+            <motion.b key={cartCount} initial={{ scale: cartCount ? 1.7 : 1 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 15 }}>{cartCount}</motion.b>
+          </motion.button>
         </div>
         <nav className={menuOpen ? "nav open" : "nav"}>
           <a href="#story" onClick={() => setMenuOpen(false)}>
@@ -139,36 +169,39 @@ export default function Storefront() {
             Contact
           </a>
         </nav>
-      </header>
+      </motion.header>
 
       <section className="hero" id="top">
-        <div className="hero-copy">
-          <p className="eyebrow">Cold-pressed in Nairobi</p>
-          <h1>
-            Care for your
-            <br />
-            everyday <em>self.</em>
-          </h1>
-          <p className="hero-intro">
+        <motion.div className="hero-copy" variants={stagger} initial="hidden" animate="show">
+          <motion.p className="eyebrow" variants={rise}>Cold-pressed in Nairobi</motion.p>
+          <motion.h1 variants={stagger}>
+            <span className="line-mask"><motion.span variants={lineUp}>Care for your</motion.span></span>
+            <span className="line-mask"><motion.span variants={lineUp}>everyday <em>self.</em></motion.span></span>
+          </motion.h1>
+          <motion.p className="hero-intro" variants={rise}>
             Vibrant ginger, sun-bright citrus and golden turmeric—thoughtfully blended into a small,
             powerful daily ritual.
-          </p>
-          <button className="text-link" onClick={scrollToShop}>
+          </motion.p>
+          <motion.button className="text-link" onClick={scrollToShop} variants={rise}>
             Find your blend <ArrowIcon />
-          </button>
-        </div>
-        <div className="hero-visual">
-          <img
+          </motion.button>
+        </motion.div>
+        <motion.div className="hero-visual" initial={{ clipPath: "inset(0 0 0 100%)" }} animate={{ clipPath: "inset(0 0 0 0%)" }} transition={{ duration: 1.4, ease, delay: 0.2 }}>
+          <motion.img
             src="https://images.unsplash.com/photo-1606486746458-e44951581ade?crop=entropy&cs=tinysrgb&fit=crop&fm=jpg&q=85&w=1600"
             alt="Fresh lemon and ginger ingredients arranged on a wooden board"
+            style={{ y: heroImageY }}
+            initial={{ scale: 1.3 }}
+            animate={{ scale: 1.12 }}
+            transition={{ duration: 2, ease }}
           />
           <div className="sun-orbit" />
           <p className="photo-note">Ginger / citrus / turmeric</p>
-        </div>
-        <div className="hero-stamp">
+        </motion.div>
+        <motion.div className="hero-stamp" initial={{ scale: 0, rotate: -80 }} animate={{ scale: 1, rotate: -9 }} whileHover={{ rotate: 6, scale: 1.06 }} transition={{ type: "spring", stiffness: 160, damping: 14, delay: 1.1 }}>
           <span>100%</span>
           <small>natural ingredients</small>
-        </div>
+        </motion.div>
       </section>
 
       <div className="marquee" aria-hidden="true">
@@ -186,46 +219,46 @@ export default function Storefront() {
       </div>
 
       <section className="story" id="story">
-        <p className="section-number">01 / OUR PHILOSOPHY</p>
-        <div className="story-heading">
+        <Reveal><p className="section-number">01 / OUR PHILOSOPHY</p></Reveal>
+        <Reveal className="story-heading" delay={0.1}>
           <LeafMark />
           <h2>
             Wellness isn’t a grand gesture.
             <br />
             It’s what you choose, <em>every day.</em>
           </h2>
-        </div>
+        </Reveal>
         <div className="story-grid">
-          <figure>
-            <img
+          <motion.figure {...inView}>
+            <RevealImage
               src="https://images.unsplash.com/photo-1631029098074-be99eb2b425c?crop=entropy&cs=tinysrgb&fit=crop&fm=jpg&q=85&w=1000"
               alt="A golden citrus drink in a clear glass"
             />
-          </figure>
-          <div>
-            <p>
+          </motion.figure>
+          <motion.div variants={stagger} {...inView}>
+            <motion.p variants={rise}>
               Kinga Asili means “protect nature.” For us, that begins with protecting your own
               nature—the energy, ease and balance that carries you through each day.
-            </p>
-            <p>
+            </motion.p>
+            <motion.p variants={rise}>
               We press familiar ingredients with care, keeping every blend honest, fresh and close
               to its source. Nothing complicated. Nothing hidden.
-            </p>
-            <a href="#ritual" className="text-link">
+            </motion.p>
+            <motion.a href="#ritual" className="text-link" variants={rise}>
               Why cold-pressed? <ArrowIcon />
-            </a>
-          </div>
+            </motion.a>
+          </motion.div>
         </div>
       </section>
 
       <section className="shop" id="shop">
-        <div className="shop-heading">
+        <Reveal className="shop-heading">
           <div>
             <p className="section-number">02 / THE BLENDS</p>
             <h2>Pick your daily ritual.</h2>
           </div>
           <p>Choose your blend, bottle size or an available pack.</p>
-        </div>
+        </Reveal>
         {catalogueError&&<div className="catalogue-message" role="alert">{catalogueError} <button onClick={()=>void loadCatalogue()}>Retry</button> <a href="https://wa.me/254712866898">Contact Kinga</a></div>}
         {!loading&&!catalogueError&&!blends.length&&<p className="catalogue-message">Our catalogue is being prepared. Please check back soon or contact Kinga.</p>}
         <div className="product-grid">
@@ -234,10 +267,12 @@ export default function Storefront() {
             const selected = sizes[selectedSizes[blend.id]]||sizes[0];
             const product=blend.variants.find(variant=>variant.id===selected?.product_id)||blend.variants[0];
             return (
-              <article className="product-card" key={blend.id}>
+              <motion.article className="product-card" key={blend.id} initial={{ opacity: 0, y: 60 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ duration: 0.9, ease, delay: blendIndex * 0.15 }}>
                 <div className="product-image">
-                  <img className="product-backdrop" src={product.image} alt="" aria-hidden="true" />
-                  <img className="product-photo" src={product.image} alt={product.name} />
+                  <AnimatePresence initial={false}>
+                    <motion.img key={`backdrop-${product.image}`} className="product-backdrop" src={product.image} alt="" aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} />
+                    <motion.img key={`photo-${product.image}`} className="product-photo" src={product.image} alt={product.name} initial={{ opacity: 0, scale: 0.94, y: 16 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 1.03 }} transition={{ duration: 0.55, ease }} />
+                  </AnimatePresence>
                   <span className="product-index">0{blendIndex + 1}</span>
                 </div>
                 <div className="product-info">
@@ -249,7 +284,7 @@ export default function Storefront() {
                     {sizes.map((size, index) => (
                       <button
                         key={size.label}
-                        className={selectedSizes[blend.id] === index ? "selected" : ""}
+                        className={(sizes[selectedSizes[blend.id]] ? selectedSizes[blend.id] : 0) === index ? "selected" : ""}
                         onClick={() =>
                           setSelectedSizes((current) => ({
                             ...current,
@@ -257,62 +292,63 @@ export default function Storefront() {
                           }))
                         }
                       >
+                        {(sizes[selectedSizes[blend.id]] ? selectedSizes[blend.id] : 0) === index && <motion.i className="size-highlight" layoutId={`size-${blend.id}`} transition={{ type: "spring", stiffness: 420, damping: 36 }} aria-hidden="true" />}
                         <span>{size.label}</span>
                         <small>{size.sub}</small>
                       </button>
                     ))}
                   </div>
-                  <button className="add-button" disabled={!selected||loading} onClick={() => addToCart(blend.id)}>
+                  <motion.button className="add-button" disabled={!selected||loading} onClick={() => addToCart(blend.id)} whileTap={{ scale: 0.97 }}>
                     <span>{loading?"Loading…":selected?"Add to bag":"Currently unavailable"}</span>
                     <b>{selected?`KES ${selected.price.toLocaleString()}`:""}</b>
                     <ArrowIcon />
-                  </button>
+                  </motion.button>
                 </div>
-              </article>
+              </motion.article>
             );
           })}
         </div>
       </section>
 
       <section className="ritual" id="ritual">
-        <div className="ritual-image">
-          <img
+        <motion.div className="ritual-image" {...inView}>
+          <RevealImage
             src="https://images.unsplash.com/photo-1616442047042-f54e9f6bd435?crop=entropy&cs=tinysrgb&fit=crop&fm=jpg&q=85&w=1400"
             alt="Lemon and a natural drink on a sunlit table"
           />
           <span>From the earth, for your everyday</span>
-        </div>
-        <div className="ritual-copy">
-          <p className="section-number">03 / MAKE IT A RITUAL</p>
-          <h2>
+        </motion.div>
+        <motion.div className="ritual-copy" variants={stagger} {...inView}>
+          <motion.p className="section-number" variants={rise}>03 / MAKE IT A RITUAL</motion.p>
+          <motion.h2 variants={rise}>
             Small pour.
             <br />
             Big intention.
-          </h2>
-          <p>
+          </motion.h2>
+          <motion.p variants={rise}>
             Shake well. Pour cold. Take a breath. Our blends are made to slip into the life you
             already live—before the commute, after a workout, or whenever you need a bright little
             reset.
-          </p>
-          <div className="ritual-steps">
-            <div>
+          </motion.p>
+          <motion.div className="ritual-steps" variants={stagger}>
+            <motion.div variants={rise}>
               <b>01</b>
               <span>Keep chilled</span>
-            </div>
-            <div>
+            </motion.div>
+            <motion.div variants={rise}>
               <b>02</b>
               <span>Shake it up</span>
-            </div>
-            <div>
+            </motion.div>
+            <motion.div variants={rise}>
               <b>03</b>
               <span>Pour & pause</span>
-            </div>
-          </div>
-        </div>
+            </motion.div>
+          </motion.div>
+        </motion.div>
       </section>
 
       <section className="order-banner" id="contact">
-        <div>
+        <Reveal>
           <LeafMark light />
           <p className="eyebrow">Personal ordering, just as it should be</p>
           <h2>
@@ -320,15 +356,15 @@ export default function Storefront() {
             <br />
             your next pour.
           </h2>
-        </div>
-        <div>
+        </Reveal>
+        <Reveal delay={0.15}>
           <p>
             Choose your blend, size and quantity, then send a request. We’ll confirm availability, delivery fees and payment details.
           </p>
-          <button className="light-button" onClick={scrollToShop}>
+          <motion.button className="light-button" onClick={scrollToShop} whileHover={{ x: 6 }} whileTap={{ scale: 0.97 }}>
             Shop the blends <ArrowIcon />
-          </button>
-        </div>
+          </motion.button>
+        </Reveal>
       </section>
 
       <footer>
@@ -366,7 +402,10 @@ export default function Storefront() {
             <p>Mon–Sat, 8am–6pm</p>
           </div>
         </div>
-        <p className="copyright">© {new Date().getFullYear()} KINGA ASILI · KEEP REFRIGERATED</p>
+        <div className="copyright">
+          <p>© {new Date().getFullYear()} KINGA ASILI · KEEP REFRIGERATED</p>
+          <p>Developed by <a href="https://www.nexuslabsstudio.com" target="_blank" rel="noreferrer">Nexus Labs Studio</a></p>
+        </div>
       </footer>
 
       <div
@@ -401,8 +440,9 @@ export default function Storefront() {
         ) : (
           <>
             <div className="cart-items">
+              <AnimatePresence initial={false}>
               {cart.map((item, index) => (
-                <div className="cart-item" key={item.key}>
+                <motion.div className="cart-item" key={item.key} layout initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0, height: "auto" }} exit={{ opacity: 0, x: -40, height: 0, paddingTop: 0, paddingBottom: 0, borderBottomWidth: 0 }} transition={{ duration: 0.4, ease }} style={{ overflow: "hidden" }}>
                   {(()=>{const image=products.find(product=>product.id===item.product_id)?.image;return image
                     ?<img className="cart-photo" src={image} alt="" />
                     :<div className={`mini-bottle ${item.blend.toLowerCase()}`}><b>{item.blend}</b></div>;})()}
@@ -415,10 +455,11 @@ export default function Storefront() {
                       <button disabled={submitting} aria-label={`Add one ${item.blend} ${item.size}`} onClick={() => changeQuantity(index, 1)}>+</button>
                     </div>
                   </div>
-                  <b>KES {(item.price * item.quantity).toLocaleString()}</b>
-                </div>
+                  <motion.b key={item.quantity} initial={{ opacity: 0.4, y: -6 }} animate={{ opacity: 1, y: 0 }}>KES {(item.price * item.quantity).toLocaleString()}</motion.b>
+                </motion.div>
               ))}
-              <div className="customer-details">
+              </AnimatePresence>
+              <motion.div className="customer-details" layout="position" transition={{ duration: 0.4, ease }}>
                 <div className="customer-details-heading">
                   <p className="section-number">YOUR DETAILS</p>
                   <p>So we can confirm and coordinate your delivery.</p>
@@ -478,7 +519,7 @@ export default function Storefront() {
                     {detailsError}
                   </p>
                 )}
-              </div>
+              </motion.div>
             </div>
             <div className="drawer-footer">
               <div className="total">
@@ -494,5 +535,6 @@ export default function Storefront() {
         )}
       </aside>
     </main>
+    </MotionConfig>
   );
 }
