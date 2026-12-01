@@ -16,7 +16,7 @@ export async function GET(request: Request) { try {
 catch (e) {
     return Response.json({ error: (e as Error).message }, { status: 503 });
 } }
-const actions = ['opening_stock', 'import_customers', 'adjust_material', 'update_request', 'save_order', 'transition_order', 'record_payment', 'save_batch', 'post_batch', 'save_purchase', 'post_purchase', 'save_customer', 'update_customer', 'save_material', 'save_review', 'save_product', 'save_bundle', 'update_delivery', 'hold_lot', 'adjust_stock'];
+const actions = ['opening_stock', 'import_customers', 'adjust_material', 'update_request', 'save_order', 'transition_order', 'record_payment', 'save_batch', 'post_batch', 'save_purchase', 'post_purchase', 'save_customer', 'update_customer', 'save_material', 'save_review', 'save_product', 'save_bundle', 'update_delivery', 'hold_lot', 'adjust_stock', 'deliver_order', 'check_in'];
 export async function POST(request: Request) { try {
     const db = requestDatabase(request);
     const { data: { user } } = await db.auth.getUser();

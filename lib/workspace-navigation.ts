@@ -11,7 +11,15 @@ export const creationActions:CreationAction[]=[
  {id:'product',label:'Catalogue product',icon:'stock',description:'Add a storefront bottle variant',roles:['admin']},
  {id:'bundle',label:'Product bundle',icon:'bundles',description:'Configure a bottle pack',roles:['admin']},
 ];
-export const availableCreationActions=(role:Role)=>creationActions.filter(action=>action.roles.includes(role));
+/**
+ * Trimmed MVP: the client records customers, orders, addresses and check-ins only.
+ * Stock, production, purchases and the weekly review stay in the code (and reachable by URL)
+ * but are hidden from menus. The stock keeper role has nothing else, so it keeps them.
+ */
+export const parkedModules:readonly string[]=['Production','Inventory','Purchases & Expenses','Reports'];
+const parkedActions:readonly string[]=['batch','purchase','expense','material'];
+export const isParked=(role:Role,module:string)=>role!=='stock_keeper'&&parkedModules.includes(module);
+export const availableCreationActions=(role:Role)=>creationActions.filter(action=>action.roles.includes(role)&&(role==='stock_keeper'||!parkedActions.includes(action.id)));
 export const settingsSections:WorkspaceDestination[]=[
  {label:'Catalogue & prices',href:'/dashboard/settings/catalogue',icon:'stock'},
  {label:'Bundles',href:'/dashboard/settings/bundles',icon:'bundles'},
@@ -28,9 +36,9 @@ export const inventorySections:WorkspaceDestination[]=[
 ];
 export function moduleSections(module:string):WorkspaceDestination[]{return module==='settings'?settingsSections:module==='inventory'?inventorySections:[];}
 const pins:Record<Role,WorkspaceDestination[]>={
- admin:[{label:'Home',href:'/dashboard',icon:'home'},{label:'Orders',href:'/dashboard/orders',icon:'orders'},{label:'Stock',href:'/dashboard/inventory',icon:'stock'}],
- sales:[{label:'Orders',href:'/dashboard/orders',icon:'orders'},{label:'Customers',href:'/dashboard/customers',icon:'people'}],
- cashier:[{label:'Orders',href:'/dashboard/orders',icon:'orders'},{label:'Stock',href:'/dashboard/inventory',icon:'stock'},{label:'Purchases',href:'/dashboard/purchases',icon:'purchases'}],
+ admin:[{label:'Home',href:'/dashboard',icon:'home'},{label:'Orders',href:'/dashboard/orders',icon:'orders'},{label:'Check-ins',href:'/dashboard/check-ins',icon:'checkins'}],
+ sales:[{label:'Orders',href:'/dashboard/orders',icon:'orders'},{label:'Check-ins',href:'/dashboard/check-ins',icon:'checkins'},{label:'Customers',href:'/dashboard/customers',icon:'people'}],
+ cashier:[{label:'Orders',href:'/dashboard/orders',icon:'orders'},{label:'Check-ins',href:'/dashboard/check-ins',icon:'checkins'},{label:'Customers',href:'/dashboard/customers',icon:'people'}],
  stock_keeper:[{label:'Stock',href:'/dashboard/inventory',icon:'stock'},{label:'Production',href:'/dashboard/production',icon:'batches'},{label:'Purchases',href:'/dashboard/purchases',icon:'purchases'}],
  driver:[],
 };

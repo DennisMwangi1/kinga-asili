@@ -26,6 +26,17 @@ The canonical source is `/home/mwangii/Documents/ChatGPT/Kinga Asili`. The path 
 
 The cloned `KingaAsiliWellnessStorefront` frontend has been incorporated into `storefront/`. Its separate Git metadata and Figma/Vite scaffolding are not part of this checkout; the parent repository owns the storefront source.
 
+### Trimmed MVP: customers, orders and check-ins
+
+Apply `supabase/migrations/010_check_ins.sql`. The workspace now covers what the client actually records: who the customer is, what they ordered (GLT/GOT), their address and phone, and when to check in again.
+
+- **Order flow:** an order is saved as a request and marked delivered when it arrives. No stock reservation, packing or ride-share step is needed. Orders confirmed under the full workflow still consume their reserved bottles on delivery. Payments can be recorded at any point before cancellation, including before delivery.
+- **Check-in date:** set on delivery and editable. One shot is 60 ml (60 ml = 1, 120 ml = 2, 450 ml = 7). The suggested date is the delivery date plus 60% of the order's shots, rounded, at least one day: a 450 ml bottle is checked in on day 4. The rule lives in `kinga_check_in_days` and `lib/check-ins.ts`; keep them in step.
+- **Check-ins:** the Check-ins page and the overview list what is overdue, due today and coming up, with WhatsApp (pre-filled opener) and call links. Outcomes are *wants to restock* (opens a prefilled reorder), *not yet*, or *couldn't reach them* (moves the date and keeps it open). Every delivery and check-in is audited.
+- **Parked modules:** Production, Inventory, Purchases & Expenses and the weekly review are hidden from menus (see `parkedModules` in `lib/workspace-navigation.ts`) but remain in the code and reachable by URL. The stock keeper role still sees them, since it has nothing else.
+
+Run `supabase/tests/check_ins.sql` against an isolated local test database after installing all migrations.
+
 ### Ride-share fulfilment
 
 Apply `supabase/migrations/006_rideshare_delivery.sql` to existing databases. Staff enter the delivery fee on an order (including a website request), confirm available stock, record payment, pack, hand to a ride-share service, and mark delivered after arrival. Rider assignment and the separate delivery module are retired; historical identities and assignments are retained. A changed delivery fee updates the total and outstanding balance, cannot reduce the total below money already received, and cannot leave an order already handed over unpaid. Dispatch still checks settled payment and approved stock.

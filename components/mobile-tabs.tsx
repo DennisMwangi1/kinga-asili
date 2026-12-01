@@ -3,14 +3,14 @@ import {useState,useRef,Fragment} from 'react';
 import Link from 'next/link';
 import {usePathname,useRouter} from 'next/navigation';
 import {navigation,type Role} from '@/lib/domain';
-import {availableCreationActions,contextualTabs,moduleSections,type WorkspaceDestination} from '@/lib/workspace-navigation';
+import {availableCreationActions,contextualTabs,isParked,moduleSections,type WorkspaceDestination} from '@/lib/workspace-navigation';
 import Sheet from './sheet';
 import WorkspaceIcon from './workspace-icon';
 export default function MobileTabs({role,name,onSignOut,onCreate}:{role:Role;name:string;onSignOut:()=>Promise<void>;onCreate:(id:string)=>void}){
  const [panel,setPanel]=useState<'more'|'create'|'sections'|null>(null),[sectionModule,setSectionModule]=useState<WorkspaceDestination|null>(null);
  const pending=useRef<{href?:string;create?:string}|null>(null),router=useRouter(),path=usePathname();
  const currentModule=path.split('/')[2]||'overview';
- const permitted=navigation.filter(item=>(item[3] as readonly string[]).includes(role));
+ const permitted=navigation.filter(item=>(item[3] as readonly string[]).includes(role)&&!isParked(role,item[0]));
  const selected=permitted.find(item=>item[1]=== (currentModule==='overview'?'/dashboard':'/dashboard/'+currentModule));
  const current=selected?{label:selected[0]==='Inventory'?'Stock':selected[0]==='Purchases & Expenses'?'Purchases':selected[0],href:selected[1],icon:selected[0]}:undefined;
  const primary=contextualTabs(role,current),creations=availableCreationActions(role);

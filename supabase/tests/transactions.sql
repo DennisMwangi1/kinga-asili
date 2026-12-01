@@ -7,15 +7,15 @@ SET LOCAL ROLE authenticated;
 DO $$ DECLARE p uuid;m uuid;receipt uuid;b uuid;o uuid;o2 uuid;bad uuid;n integer;ref text;before_count integer;BEGIN
  SELECT id INTO p FROM public.products WHERE blend='GLT' AND volume_ml=120;
  SELECT id INTO m FROM public.materials WHERE name='Fresh ginger';
- receipt:=public.kinga_save_purchase(jsonb_build_object('reference','TEST-RECEIPT','supplier','Test supplier','description','Opening ingredients','date',public.kinga_today(),'kind','purchase','amount',1000,'lines',jsonb_build_array(jsonb_build_object('material_id',m,'quantity',20))));
+ receipt:=public.kinga_save_purchase(jsonb_build_object('reference','TEST-RECEIPT','supplier','Test supplier','description','Opening ingredients','date',public.kinga_today(),'kind','purchase','payment_method','Bank','idempotency_key',gen_random_uuid(),'amount',1000,'lines',jsonb_build_array(jsonb_build_object('material_id',m,'quantity',20))));
  PERFORM public.kinga_post_purchase(jsonb_build_object('id',receipt));PERFORM public.kinga_post_purchase(jsonb_build_object('id',receipt));
  IF (SELECT quantity FROM public.materials WHERE id=m)!=20 THEN RAISE EXCEPTION 'receipt double posted';END IF;
- b:=public.kinga_save_batch(jsonb_build_object('reference','TEST-BATCH','blend','GLT','production_date',public.kinga_today(),'use_by',public.kinga_today()+3,'outputs',jsonb_build_array(jsonb_build_object('product_id',p,'quantity',20)),'inputs',jsonb_build_array(jsonb_build_object('material_id',m,'quantity',5))));
+ b:=public.kinga_save_batch(jsonb_build_object('idempotency_key',gen_random_uuid(),'reference','TEST-BATCH','blend','GLT','production_date',public.kinga_today(),'use_by',public.kinga_today()+3,'outputs',jsonb_build_array(jsonb_build_object('product_id',p,'quantity',20)),'inputs',jsonb_build_array(jsonb_build_object('material_id',m,'quantity',5))));
  IF (SELECT count(*) FROM public.stock_lots)!=0 THEN RAISE EXCEPTION 'draft created stock';END IF;
  PERFORM public.kinga_post_batch(jsonb_build_object('id',b));PERFORM public.kinga_post_batch(jsonb_build_object('id',b));
  IF (SELECT sum(quantity) FROM public.stock_lots)!=20 OR (SELECT quantity FROM public.materials WHERE id=m)!=15 THEN RAISE EXCEPTION 'production posting failed';END IF;
  -- Failed material consumption must roll back all output and input effects.
- bad:=public.kinga_save_batch(jsonb_build_object('reference','TEST-BAD-BATCH','blend','GLT','production_date',public.kinga_today(),'use_by',public.kinga_today()+3,'outputs',jsonb_build_array(jsonb_build_object('product_id',p,'quantity',20)),'inputs',jsonb_build_array(jsonb_build_object('material_id',m,'quantity',99))));
+ bad:=public.kinga_save_batch(jsonb_build_object('idempotency_key',gen_random_uuid(),'reference','TEST-BAD-BATCH','blend','GLT','production_date',public.kinga_today(),'use_by',public.kinga_today()+3,'outputs',jsonb_build_array(jsonb_build_object('product_id',p,'quantity',20)),'inputs',jsonb_build_array(jsonb_build_object('material_id',m,'quantity',99))));
  BEGIN PERFORM public.kinga_post_batch(jsonb_build_object('id',bad));RAISE EXCEPTION 'expected insufficient materials';EXCEPTION WHEN OTHERS THEN IF SQLERRM='expected insufficient materials' THEN RAISE;END IF;END;
  IF (SELECT quantity FROM public.materials WHERE id=m)!=15 OR (SELECT status FROM public.batches WHERE id=bad)!='draft' THEN RAISE EXCEPTION 'failed batch was not rolled back';END IF;
  o:=public.kinga_save_order(jsonb_build_object('customer_name','Test buyer','phone','0712345678','location','Nairobi','delivery_date',public.kinga_today(),'delivery_fee',200,'discount',100,'lines',jsonb_build_array(jsonb_build_object('product_id',p,'quantity',5,'free_quantity',1,'unit_price',200))));

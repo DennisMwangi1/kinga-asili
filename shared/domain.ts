@@ -40,6 +40,13 @@ export interface Order {
     /** Legacy delivery assignment, retained only for historical records. */
     rider_id?: string;
     exception_reason?: string;
+    /** Day the bottles reached the customer (migration 010). */
+    delivered_on?: string | null;
+    /** When to ask how it's going and whether to restock. */
+    check_in_date?: string | null;
+    checked_in_at?: string | null;
+    check_in_outcome?: 'restock' | 'not_yet' | null;
+    check_in_note?: string;
 }
 export interface Batch {
     id: string;
@@ -99,7 +106,7 @@ export function csv(rows: Record<string, unknown>[]) {
     return '\uFEFF' + [keys.map(cell).join(','), ...rows.map(r => keys.map(k => cell(r[k])).join(','))].join('\r\n');
 }
 export const navigation = [
-    ['Overview', '/dashboard', '◫', ['admin']], ['Orders', '/dashboard/orders', '▤', ['admin', 'sales', 'cashier']], ['Production', '/dashboard/production', '◉', ['admin', 'stock_keeper']], ['Inventory', '/dashboard/inventory', '▦', ['admin', 'stock_keeper', 'cashier']], ['Purchases & Expenses', '/dashboard/purchases', '↗', ['admin', 'stock_keeper', 'cashier']], ['Customers', '/dashboard/customers', '♧', ['admin', 'sales', 'cashier']], ['Reports', '/dashboard/reports', '▥', ['admin']], ['Settings', '/dashboard/settings', '⚙', ['admin']]
+    ['Overview', '/dashboard', '◫', ['admin']], ['Orders', '/dashboard/orders', '▤', ['admin', 'sales', 'cashier']], ['Check-ins', '/dashboard/check-ins', '◷', ['admin', 'sales', 'cashier']],['Production', '/dashboard/production', '◉', ['admin', 'stock_keeper']], ['Inventory', '/dashboard/inventory', '▦', ['admin', 'stock_keeper', 'cashier']], ['Purchases & Expenses', '/dashboard/purchases', '↗', ['admin', 'stock_keeper', 'cashier']], ['Customers', '/dashboard/customers', '♧', ['admin', 'sales', 'cashier']], ['Reports', '/dashboard/reports', '▥', ['admin']], ['Settings', '/dashboard/settings', '⚙', ['admin']]
 ] as const;
 export function weeklyMetrics(s: Snapshot, from: string, to: string) {
     const within = (v: string) => { const day = v.length === 10 ? v : eatDate(new Date(v)); return day >= from && day <= to; };
