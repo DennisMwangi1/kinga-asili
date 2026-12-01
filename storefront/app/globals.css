@@ -598,16 +598,23 @@ em {
   overflow: hidden;
 }
 
+/* Show the whole photo at its own proportions; a blurred copy fills the rest of the frame. */
 .product-image > img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  filter: saturate(0.7) contrast(0.95);
-  transition: transform 0.8s ease;
 }
 
-.product-card:hover .product-image > img {
-  transform: scale(1.035);
+.product-image > .product-backdrop {
+  object-fit: cover;
+  filter: blur(28px) saturate(0.7) brightness(0.9);
+  transform: scale(1.15);
+}
+
+.product-image > .product-photo {
+  object-fit: contain;
+  filter: saturate(0.85) contrast(0.97);
 }
 
 .product-image::after {
@@ -1036,6 +1043,14 @@ footer {
   border-radius: 7px 7px 12px 12px;
   color: var(--cream);
   background: var(--gold);
+}
+
+.cart-photo {
+  width: 65px;
+  height: 85px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--sand, #ddd5c3);
 }
 
 .mini-bottle.got {

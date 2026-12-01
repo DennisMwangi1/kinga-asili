@@ -236,7 +236,8 @@ export default function Storefront() {
             return (
               <article className="product-card" key={blend.id}>
                 <div className="product-image">
-                  <img src={product.image} alt={product.name} />
+                  <img className="product-backdrop" src={product.image} alt="" aria-hidden="true" />
+                  <img className="product-photo" src={product.image} alt={product.name} />
                   <span className="product-index">0{blendIndex + 1}</span>
                 </div>
                 <div className="product-info">
@@ -402,9 +403,9 @@ export default function Storefront() {
             <div className="cart-items">
               {cart.map((item, index) => (
                 <div className="cart-item" key={item.key}>
-                  <div className={`mini-bottle ${item.blend.toLowerCase()}`}>
-                    <b>{item.blend}</b>
-                  </div>
+                  {(()=>{const image=products.find(product=>product.id===item.product_id)?.image;return image
+                    ?<img className="cart-photo" src={image} alt="" />
+                    :<div className={`mini-bottle ${item.blend.toLowerCase()}`}><b>{item.blend}</b></div>;})()}
                   <div className="cart-item-copy">
                     <h3>{item.blend}</h3>
                     <p>{item.size}</p>
