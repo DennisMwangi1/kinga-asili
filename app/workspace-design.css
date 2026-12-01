@@ -289,3 +289,9 @@ button.attention-item:hover strong{text-decoration:underline}
 .permission-list{list-style:none;padding:0;margin:8px 0;display:grid;gap:10px}
 .permission-list li{display:grid;gap:2px;color:var(--text-muted)}
 .permission-list li.granted{color:var(--text-main)}
+/* New order: a picked customer shows their saved details instead of editable fields. */
+.saved-customer{margin:6px 0 0;font-size:14px;color:var(--text-muted)}
+.saved-address{display:grid;gap:4px;padding:12px 14px;border:1px solid var(--surface-border);border-radius:12px;background:var(--surface);margin-bottom:12px}
+.saved-address .field-label{font-size:13px;color:var(--text-muted)}
+.saved-address p{margin:0;white-space:pre-line}
+.saved-address .text-button{justify-self:start;padding-left:0}
