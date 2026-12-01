@@ -204,3 +204,88 @@ button.attention-item:hover strong{text-decoration:underline}
 .check-in-state.check-in-overdue{background:#f6dfda;color:var(--danger)}
 .check-in-state.check-in-today{background:#faf0d9;color:#8a6414}
 .check-in-outcome{font-weight:600;color:var(--olive)!important}
+/* Compact mobile lists: one grouped list with dividers instead of a stack of large cards. */
+.mobile-record-list{gap:0;border:1px solid var(--surface-border);border-radius:var(--radius-panel);background:var(--surface);overflow:hidden}
+.mobile-record-list>.mobile-unified-record,.mobile-record-list>.mobile-order-record{border:0;border-radius:0;border-top:1px solid var(--surface-border);background:transparent}
+.mobile-record-list>:first-child{border-top:0}
+.mobile-record-list>.empty-records,.mobile-record-list>p{margin:0;padding:12px 14px}
+.mobile-unified-record{gap:4px;padding:10px 14px}
+.mobile-unified-record .record-card-title>div,.mobile-unified-record .record-card-title strong{font-size:15px;line-height:22px}
+.mobile-unified-record .record-card-title>span{font-size:16px;line-height:22px}
+.mobile-unified-record .record-card-title small{margin-top:0;-webkit-line-clamp:1}
+.mobile-unified-record .record-card-summary{grid-template-columns:1fr;gap:2px}
+.mobile-unified-record .record-card-summary>div{display:flex;align-items:baseline;gap:8px;min-width:0}
+.mobile-unified-record .record-card-summary>div>span{flex:0 0 84px;margin:0;font-size:12px;line-height:20px}
+.mobile-unified-record .record-card-summary>div>div{flex:1;min-width:0;font-size:14px;font-weight:400;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mobile-unified-record .record-card-summary>div>div small,.mobile-unified-record .record-card-summary>div>div strong{display:inline;max-width:none;font-size:inherit}
+.mobile-unified-record .record-card-summary>div>div small{margin-left:6px;font-size:12px}
+.mobile-unified-record .record-card-summary>div>div small::before{content:'· '}
+.mobile-order-record{gap:4px;padding:10px 14px}
+.check-in-tabs button{white-space:nowrap;min-height:44px;padding:10px 16px;border-radius:24px;border:1px solid #e2e6da;background:var(--surface);color:var(--text-main);font-size:14px}
+.check-in-tabs button.selected{background:#354d37;border-color:#354d37;color:#fff}
+.check-in-tabs .tab-count{margin-left:4px;opacity:.7;font-variant-numeric:tabular-nums}
+.check-in-tabs{scrollbar-width:none}.check-in-tabs::-webkit-scrollbar{display:none}
+/* Search field, filter chips and empty state (all sizes). */
+.search-field{position:relative;display:flex;align-items:center;flex:1 1 260px;min-width:0;max-width:420px}
+.search-field svg{position:absolute;left:14px;color:var(--text-muted);pointer-events:none}
+.search-field input{width:100%;padding-left:42px}
+.filter-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.filter-chip{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 12px;border:1px solid var(--surface-border);border-radius:999px;background:var(--surface);color:var(--text-main);font-size:14px;font-weight:500;cursor:pointer}
+.filter-chip.active{background:#354d37;border-color:#354d37;color:#fff}
+.filter-chip select{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:16px}
+.filter-chip:focus-within{outline:2px solid #354d37;outline-offset:2px}
+.empty-state{padding:72px 16px;text-align:center}
+.empty-state strong{display:block;font-size:16px;font-weight:600;margin-bottom:6px}
+.empty-state p{margin:0;color:var(--text-muted);font-size:15px}
+/* Mobile page layout: bold title with a round + action, pill tabs, full-width search, flat lists, no footer. */
+@media(max-width:767px){
+ .desktop-only{display:none!important}
+ .page-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+ .page-heading h1{font:700 26px/32px var(--font-family);letter-spacing:-.4px;margin:0}
+ .page-heading .page-create-action{display:inline-flex;align-items:center;justify-content:center;flex:0 0 48px;width:48px;height:48px;min-height:48px;padding:0;border-radius:50%;font-size:24px;line-height:1}
+ .page-heading .page-create-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ .page-footer{display:none}
+ .panel.list-panel{background:none;border:0;padding:0;box-shadow:none;border-radius:0}
+ .list-panel>.section-title{margin-bottom:10px}
+ .list-panel>.section-title h2{display:none}
+ .list-panel>.section-title>.muted{font-size:13px}
+ .search-field{flex:1 0 100%;max-width:none}
+ .search-field input{min-height:48px;border-radius:999px;font-size:16px}
+ .list-panel .mobile-record-list>.empty-records,.list-panel .mobile-record-list>p{padding:56px 16px;text-align:center;color:var(--text-muted)}
+ .list-panel .mobile-record-list:has(>.empty-records:only-child),.list-panel .mobile-record-list:has(>p:only-child){border:0;background:none}
+ .check-in-tabs{margin-bottom:12px}
+}
+@media(max-width:767px){
+ .list-panel>h2{display:none}
+ .settings-panel>p{font-size:13px;line-height:19px;color:var(--text-muted);margin:12px 2px 0}
+ .settings-panel>.section-title:has(>h2:only-child){display:none}
+ .settings-panel .connection-row{padding:12px 14px;background:var(--surface);border:1px solid var(--surface-border);border-top:0}
+ .settings-panel .connection-row:first-of-type{border-top:1px solid var(--surface-border);border-radius:var(--radius-panel) var(--radius-panel) 0 0}
+ .settings-panel .connection-row:last-of-type{border-radius:0 0 var(--radius-panel) var(--radius-panel)}
+}
+/* One-line summary under the title, e.g. "Ksh 100 · Published". */
+.record-card-inline{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:14px;line-height:20px;color:var(--text-main)}
+.record-card-inline>span+span::before{content:'·';margin-right:8px;color:var(--text-muted)}
+.record-card-inline .badge{font-size:12px}
+/* Product photo upload (Settings → Catalogue). */
+.product-image-field{display:grid;gap:8px;margin:4px 0 12px}
+.product-image-field .field-label{font-size:14px;color:var(--text-muted)}
+.product-image-preview{position:relative;display:grid;place-items:center;width:100%;max-width:320px;aspect-ratio:1;border:1px solid var(--surface-border);border-radius:var(--radius-panel);background:var(--surface-subtle,#f6f5f0);overflow:hidden;color:var(--text-muted);font-size:14px}
+.product-image-preview img{width:100%;height:100%;object-fit:cover}
+.product-image-status{position:absolute;inset:auto 8px 8px;padding:6px 10px;border-radius:999px;background:#fffefbe6;color:var(--text-main);font-size:13px;text-align:center}
+.product-image-actions{display:flex;align-items:center;gap:12px}
+.catalogue-product{display:flex;align-items:center;gap:12px}
+.catalogue-product .catalogue-thumb,.record-card-title .catalogue-product img.catalogue-thumb{flex:0 0 44px;width:44px;height:44px;object-fit:cover;border-radius:10px;border:1px solid var(--surface-border);background:var(--surface)}
+.catalogue-product span{min-width:0}
+.fixed-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:4px 0}
+.fixed-fields dt{font-size:13px;color:var(--text-muted)}
+.fixed-fields dd{margin:2px 0 0;font-weight:500}
+/* Roles and permissions (Settings → Staff / Roles). */
+.permission-options{display:grid;gap:4px;border:0;padding:0;margin:8px 0}
+.permission-options legend{font-weight:600;margin-bottom:6px}
+.permission-options .check{align-items:flex-start}
+.permission-options .check span{display:grid;gap:2px}
+.permission-options small,.permission-list small{color:var(--text-muted);font-size:13px;line-height:18px}
+.permission-list{list-style:none;padding:0;margin:8px 0;display:grid;gap:10px}
+.permission-list li{display:grid;gap:2px;color:var(--text-muted)}
+.permission-list li.granted{color:var(--text-main)}

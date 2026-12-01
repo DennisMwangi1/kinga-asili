@@ -1,4 +1,6 @@
-export type Role = 'admin' | 'sales' | 'cashier' | 'stock_keeper' | 'driver';
+/** System roles, plus custom roles the admin creates (migration 011). */
+export type SystemRole = 'admin' | 'sales' | 'cashier' | 'stock_keeper' | 'driver';
+export type Role = SystemRole | (string & {});
 export type RecordRow = Record<string, string | number | boolean | null | unknown[]>;
 export interface Product {
     id: string;
@@ -70,6 +72,10 @@ export interface Batch {
 export interface Snapshot {
     role: Role;
     name: string;
+    /** Display name of the viewer's role and the permissions it grants (migration 011). */
+    role_name?: string;
+    permissions?: string[];
+    roles?: RecordRow[];
     products: Product[];
     orders: Order[];
     batches: Batch[];

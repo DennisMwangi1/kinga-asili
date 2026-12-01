@@ -1,6 +1,7 @@
 import {createHmac,timingSafeEqual,randomUUID} from 'node:crypto';
 import type {Snapshot,Role} from '@/lib/domain';
-import {eatDate,weeklyMetrics} from '@/lib/domain';
+import {eatDate} from '@/lib/domain';
+import {checkInState,dueCheckIns,orderShots,checkInDays} from '@/lib/check-ins';
 import type {Proposal,ProposalChange} from './types';
 import {allowedBotActions,validateChanges} from './plans';
 export {allowedBotActions} from './plans';
@@ -8,7 +9,7 @@ export function signProposal(user:string,role:Role,input:ProposalChange):Proposa
  const changes=validateChanges(input,role);
  const secret=process.env.ASSISTANT_PROPOSAL_SECRET;if(!secret)throw Error('Assistant proposal signing is not configured.');
  const id=randomUUID();
- const prepared=changes.map(change=>({...change,data:['save_order','save_purchase','save_batch'].includes(change.action)?{...change.data,idempotency_key:randomUUID()}:change.data}));
+ const prepared=changes.map(change=>({...change,data:change.action==='save_order'?{...change.data,idempotency_key:randomUUID()}:change.data}));
  const action=input.action==='batch'?'batch':prepared[0].action;
  const data=action==='batch'?{changes:prepared}:prepared[0].data;
  const payload=Buffer.from(JSON.stringify({user,id,action,data,summary:input.summary,expires:Date.now()+10*60*1000})).toString('base64url');
@@ -24,7 +25,16 @@ export function verifyProposal(token:string,user:string,role:Role){
  validateChanges({...p,summary:p.summary||'Update record'},role);
  return {...p,summary:p.summary||'Update record'};
 }
+/** Trimmed MVP context: who the customer is, what they ordered, where they are and when to check in. */
 export function assistantContext(s:Snapshot){
- const today=eatDate();const start=new Date(today+'T09:00:00+03:00');start.setDate(start.getDate()-6);
- return {today,timeZone:'Africa/Nairobi',currency:'KES',role:s.role,weekly:s.role==='admin'?weeklyMetrics(s,eatDate(start),today):undefined,products:s.products,materials:s.materials,batches:s.batches.slice(0,60),batchStock:s.lots,orders:s.orders.slice(0,100).map(o=>({id:o.id,reference:o.reference,customer_name:o.customer_name,status:o.status,lines:o.lines,total:o.total,paid:o.paid,delivery_fee:o.delivery_fee,delivery_date:o.delivery_date,exception_reason:o.exception_reason})),purchases:s.purchases.slice(0,60),allowedActions:allowedBotActions(s.role),contextLimit:'Up to 100 recent orders and 60 batches/receipts. Never assume this is complete history.'};
+ const today=eatDate();const weekStart=new Date(today+'T09:00:00+03:00');weekStart.setDate(weekStart.getDate()-6);const from=eatDate(weekStart);
+ const delivered=s.orders.filter(o=>o.status==='delivered');
+ const orders=s.orders.slice(0,100).map(o=>{const shots=orderShots(o.lines,s.products);return {id:o.id,reference:o.reference,customer_name:o.customer_name,phone:o.phone,location:o.location,notes:o.notes,status:o.status==='requested'?'to deliver':o.status,ordered_on:eatDate(new Date(o.created_at)),lines:o.lines,shots,total:o.total,paid:o.paid,outstanding:Math.max(0,o.total-o.paid),delivery_fee:o.delivery_fee,delivered_on:o.delivered_on||null,check_in_date:o.check_in_date||null,check_in:checkInState(o,today),check_in_outcome:o.check_in_outcome||null,check_in_note:o.check_in_note||'',suggested_check_in_days:checkInDays(shots)};});
+ const brief=(o:typeof s.orders[number])=>({id:o.id,reference:o.reference,customer_name:o.customer_name,phone:o.phone,check_in_date:o.check_in_date,state:checkInState(o,today)});
+ return {today,timeZone:'Africa/Nairobi',currency:'KES',role:s.role,
+  thisWeek:{from,to:today,deliveredSales:delivered.filter(o=>(o.delivered_on||'')>=from).reduce((n,o)=>n+o.total,0),collected:s.payments.filter(p=>eatDate(new Date(String(p.created_at)))>=from).reduce((n,p)=>n+Number(p.amount),0),outstanding:s.orders.filter(o=>o.status!=='cancelled').reduce((n,o)=>n+Math.max(0,o.total-o.paid),0),ordersToDeliver:s.orders.filter(o=>!['delivered','cancelled'].includes(o.status)).length},
+  products:s.products.filter(p=>p.active!==false).map(p=>({id:p.id,name:p.name,blend:p.blend,volume_ml:p.volume_ml,shots:Math.floor(p.volume_ml/60),price:p.price})),
+  checkInsDue:dueCheckIns(s.orders,today).map(brief),checkInsNext7Days:dueCheckIns(s.orders,today,7).filter(o=>checkInState(o,today)==='upcoming').map(brief),
+  orders,customers:s.customers.slice(0,200).map(c=>({id:c.id,name:c.name,phone:c.phone,location:c.location,notes:c.notes})),
+  allowedActions:allowedBotActions(s.role),contextLimit:'Up to 100 recent orders and 200 customers. Never assume this is complete history.'};
 }

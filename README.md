@@ -34,8 +34,23 @@ Apply `supabase/migrations/010_check_ins.sql`. The workspace now covers what the
 - **Check-in date:** set on delivery and editable. One shot is 60 ml (60 ml = 1, 120 ml = 2, 450 ml = 7). The suggested date is the delivery date plus 60% of the order's shots, rounded, at least one day: a 450 ml bottle is checked in on day 4. The rule lives in `kinga_check_in_days` and `lib/check-ins.ts`; keep them in step.
 - **Check-ins:** the Check-ins page and the overview list what is overdue, due today and coming up, with WhatsApp (pre-filled opener) and call links. Outcomes are *wants to restock* (opens a prefilled reorder), *not yet*, or *couldn't reach them* (moves the date and keeps it open). Every delivery and check-in is audited.
 - **Parked modules:** Production, Inventory, Purchases & Expenses and the weekly review are hidden from menus (see `parkedModules` in `lib/workspace-navigation.ts`) but remain in the code and reachable by URL. The stock keeper role still sees them, since it has nothing else.
+- **Kinga AI:** trimmed to the same scope. It sees customers, recent orders, check-ins due and coming up, and the shot rule. It can propose new orders and customers, Mark delivered, check-in outcomes (a restock check-in comes with its new order in one group), payments and cancelling unpaid orders. Production, stock, purchases and M-PESA expense intake are no longer offered; it says they are parked.
 
 Run `supabase/tests/check_ins.sql` against an isolated local test database after installing all migrations.
+
+### Staff, roles and product photos
+
+Apply `supabase/migrations/011_staff_roles_and_product_images.sql`, then deploy the invite function:
+
+1. `supabase functions deploy invite-staff` (from this repository, linked to the Kinga project). It uses the project's built-in `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`; the service key stays in Supabase.
+2. In **Authentication → URL Configuration**, add the workspace's `/welcome` address (for example `https://your-domain/welcome` and `http://localhost:3000/welcome`) to the redirect URLs. Invited staff land there to choose a password.
+
+- **Default roles:** Admin, Sales and Cashier (plus the parked Stock keeper and retired Driver) are fixed and keep exactly the database access they had.
+- **Custom roles:** in **Settings → Roles**, the admin builds a role from permissions: orders, check-ins, customers, payments, Home figures, catalogue and staff. The database enforces them at each action (`kinga_authorize`); anything without a permission check, including the parked modules, stays closed to custom roles. Keep `kinga_permissions()` and `permissionCatalogue` in `lib/workspace-navigation.ts` in step.
+- **Staff:** **Settings → Staff → ＋** emails an invitation with the chosen role. Staff can be renamed, moved to another role, removed (access ends at once, records stay) and restored. Only the Admin can give or take away the Admin role; nobody can change their own role, and the last active Admin is protected.
+- **Product photos:** catalogue products take an uploaded JPG, PNG or WebP (up to 5 MB) stored in the public `product-images` bucket; only roles with the catalogue permission can upload.
+
+Run `supabase/tests/staff_roles.sql` against an isolated local test database after installing all migrations.
 
 ### Ride-share fulfilment
 
@@ -45,7 +60,7 @@ The storefront and workspace must use the same Supabase environment variables. P
 
 ### Catalogue and storefront
 
-Apply `supabase/migrations/007_catalogue_management.sql`. It backfills the six current GLT/GOT variants without creating stock or orders. In **Settings → Catalogue & prices**, the owner can add bottle variants, edit product names, images, notes, descriptions and prices, or hide products with the storefront publication checkbox. Blend/size identify a variant and cannot be changed after creation; add a new variant instead. Prices remain indicative until confirmed by the owner. The storefront renders only active backend variants and reads their copy, photos and prices from `kinga_catalogue`, refreshing every 30 seconds while visible and when returning to the page. Active bundles only publish when their product is also active.
+Apply `supabase/migrations/007_catalogue_management.sql`. It backfills the six current GLT/GOT variants without creating stock or orders. In **Settings → Catalogue & prices**, the owner can add bottle variants, edit product names, images, notes, descriptions and prices, or hide products with the storefront publication checkbox. Blend/size identify a variant and cannot be changed after creation; add a new variant instead. Only the admin edits the catalogue, so a saved price is the live price; there is no separate approval step. The storefront renders only active backend variants and reads their copy, photos and prices from `kinga_catalogue`, refreshing every 30 seconds while visible and when returning to the page. Active bundles only publish when their product is also active.
 
 ### Cash purchases and M-PESA expense intake
 

@@ -1,10 +1,12 @@
-import {validatePurchase} from '@/lib/purchases';
-import type {Role,Snapshot} from '@/lib/domain';
+import type {Role} from '@/lib/domain';
 import type {ProposalChange,ExecutionItem,ExecutionResult} from './types';
-export const botActions=['save_order','transition_order','record_payment','save_batch','post_batch','save_purchase','post_purchase','save_customer','save_material','hold_lot'] as const;
-const roles:Record<string,readonly Role[]>={save_order:['admin','sales','cashier'],transition_order:['admin','sales','cashier'],record_payment:['admin','cashier'],save_batch:['admin','stock_keeper'],post_batch:['admin','stock_keeper'],save_purchase:['admin','cashier','stock_keeper'],post_purchase:['admin','cashier','stock_keeper'],save_customer:['admin','sales','cashier'],save_material:['admin','stock_keeper'],hold_lot:['admin','stock_keeper']};
+/** Trimmed MVP: customers, orders, deliveries, payments and check-ins only. Production, stock and purchases stay on their screens. */
+export const botActions=['save_order','save_customer','deliver_order','check_in','record_payment','transition_order'] as const;
+const roles:Record<string,readonly Role[]>={save_order:['admin','sales','cashier'],save_customer:['admin','sales','cashier'],deliver_order:['admin','sales','cashier'],check_in:['admin','sales','cashier'],record_payment:['admin','cashier'],transition_order:['admin','sales','cashier']};
 export const allowedBotActions=(role:Role)=>botActions.filter(action=>roles[action].includes(role));
 export const MAX_CHANGES=50;
+const UUID=/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i,DATE=/^\d{4}-\d{2}-\d{2}$/;
+const optionalDate=(value:unknown)=>value===undefined||value===null||value===''||(typeof value==='string'&&DATE.test(value));
 export function proposalChanges(proposal:ProposalChange):ProposalChange[]{
  return proposal.action==='batch' ? proposal.data.changes as ProposalChange[] : [proposal];
 }
@@ -12,37 +14,25 @@ export function validateChanges(proposal:ProposalChange,role:Role):ProposalChang
  if(!proposal||typeof proposal.action!=='string'||!proposal.data||typeof proposal.data!=='object'||Array.isArray(proposal.data))throw Error('Invalid proposed change.');
  const changes=proposalChanges(proposal);
  if(!Array.isArray(changes)||changes.length<1||changes.length>MAX_CHANGES)throw Error(`A request must contain 1 to ${MAX_CHANGES} changes.`);
- const stockIds=new Set<string>();
+ const orderIds=new Set<string>();
  return changes.map(change=>{
   if(!change||!allowedBotActions(role).includes(change.action as typeof botActions[number]))throw Error('This action is outside your role.');
   if(!change.data||typeof change.data!=='object'||Array.isArray(change.data))throw Error('Invalid change details.');
-  if(change.action==='batch')throw Error('Nested change groups are not supported.');
-  const data:Record<string,unknown>=change.action==='save_purchase'?validatePurchase(change.data):{...change.data};
-  if(change.action==='hold_lot'){
-   if(typeof data.id!=='string'||!/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(data.id)||typeof data.held!=='boolean')throw Error('Select valid batch stock and a hold setting.');
-   if(stockIds.has(data.id))throw Error('The same batch stock appears more than once.');stockIds.add(data.id);
-   if(typeof data.reason!=='string'||data.reason.trim().length<3)data.reason=data.held?'Stock hold requested by staff in Kinga AI.':'Hold release requested by staff in Kinga AI.';
+  const data:Record<string,unknown>={...change.data};
+  if(['deliver_order','check_in','transition_order'].includes(change.action)){
+   if(typeof data.id!=='string'||!UUID.test(data.id))throw Error('Select a valid order.');
+   const key=change.action+':'+data.id;if(orderIds.has(key))throw Error('The same order appears more than once.');orderIds.add(key);
   }
+  if(change.action==='deliver_order'&&(!optionalDate(data.delivered_on)||!optionalDate(data.check_in_date)))throw Error('Use YYYY-MM-DD dates for delivery and check-in.');
+  if(change.action==='check_in'){
+   if(!['restock','not_yet','reschedule'].includes(String(data.outcome)))throw Error('Choose how the check-in went: restock, not yet or reschedule.');
+   if(data.outcome==='reschedule'&&!(typeof data.next_date==='string'&&DATE.test(data.next_date)))throw Error('Choose the next check-in date.');
+   if(data.outcome!=='reschedule')delete data.next_date;
+   data.note=typeof data.note==='string'?data.note.slice(0,1000):'';
+  }
+  if(change.action==='transition_order'&&data.status!=='cancelled')throw Error('Kinga AI can only cancel orders. Use Mark delivered or a check-in for other steps.');
   return {action:change.action,data,summary:typeof change.summary==='string'&&change.summary.trim()?change.summary.trim().slice(0,1000):change.action.replaceAll('_',' ')};
  });
-}
-/** Resolve an unambiguous all-stock-holds request without forcing one model call per record. */
-export function bulkHoldRequest(message:string,history:{role:string;content:string}[],snapshot:Snapshot):ProposalChange|null {
- const text=message.trim().toLowerCase().replace(/[.!]+$/,'');
- if(/\b(?:not|never|except|only|excluding)\b|don['’]t/.test(text))return null;
- const command=text.replace(/^(?:please|can you|could you|would you)\s+/,'').replace(/\s+please$/,'');
- // Scoped or explanatory requests go through the model; never broaden a subset to all stock.
- const explicit=/^(?:release|unhold)\s+(?:all|every)\s+(?:(?:the|currently)\s+)?(?:(?:held|on-hold)\s+)?(?:stock(?: entries)?|batch stock(?: entries)?|holds)(?:\s+(?:currently\s+)?on hold)?$/.test(command)||/^release (?:the )?holds? on all (?:the )?(?:batch )?stock$/.test(command);
- const followup=/^(?:yes[, ]+)?(?:please[, ]+)?all(?: of)?(?: them| those| the above| remaining)?(?: please)?$/.test(text);
- const previous=[...history].reverse().find(item=>item.role==='assistant')?.content||'';
- if(!explicit&&!(followup&&/\brelease\b|\bunhold\b/i.test(previous)&&/\bhold|\bbatch|\bstock\b/i.test(previous)))return null;
- const held=snapshot.lots.filter(stock=>stock.held===true);
- if(!held.length)return {action:'batch',data:{changes:[]},summary:'No batch stock is currently on hold.'};
- if(held.length>MAX_CHANGES)throw Error(`There are ${held.length} stock entries on hold. Select up to ${MAX_CHANGES} per request.`);
- return {action:'batch',summary:`Release holds on all ${held.length} stock entries across ${new Set(held.map(stock=>stock.batch_id||stock.batch_reference)).size} production batches.`,data:{changes:held.map(stock=>{
-  const product=snapshot.products.find(product=>product.id===stock.product_id);
-  return {action:'hold_lot',data:{id:stock.id,held:false,reason:'Hold release requested by staff in Kinga AI.'},summary:`Release ${product?`${product.blend} ${product.volume_ml} ml`:'batch stock'} · ${stock.batch_reference} (${stock.quantity} bottles).`};
- })}};
 }
 function summarize(items:ExecutionItem[]):ExecutionResult {
  const saved=items.filter(item=>item.status==='saved').length,alreadyApplied=items.filter(item=>item.status==='already_applied').length,failed=items.filter(item=>item.status==='failed').length,total=items.length;

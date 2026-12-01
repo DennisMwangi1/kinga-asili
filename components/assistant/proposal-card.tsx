@@ -32,11 +32,11 @@ export default function ProposalCard({proposal,execution,dismissed,autoAccepted,
   </>}</div>
  </section>;
 }
-function fieldLabel(key:string){return ({id:'Record',order_id:'Order',product_id:'Product',material_id:'Material',use_by:'Approved use-by date',held:'On hold'} as Record<string,string>)[key]||key.replaceAll('_',' ');}
+function fieldLabel(key:string){return ({id:'Record',order_id:'Order',product_id:'Product',material_id:'Material',use_by:'Approved use-by date',held:'On hold',delivered_on:'Delivered on',check_in_date:'Check in on',next_date:'Check in again on',outcome:'How it went',delivery_date:'Planned delivery'} as Record<string,string>)[key]||key.replaceAll('_',' ');}
 function describe(value:unknown,snapshot:Snapshot):string{
  if(Array.isArray(value))return value.map(item=>describe(item,snapshot)).join('\n');
  if(value&&typeof value==='object')return Object.entries(value).map(([key,item])=>`${fieldLabel(key)}: ${describe(item,snapshot)}`).join(' · ');
  if(typeof value==='boolean')return value?'Yes':'No';
- if(typeof value==='string'){const p=snapshot.products.find(p=>p.id===value);if(p)return `${p.blend} · ${p.volume_ml} ml`;const m=snapshot.materials.find(m=>m.id===value);if(m)return String(m.name);const o=snapshot.orders.find(o=>o.id===value);if(o)return o.reference;const b=snapshot.batches.find(b=>b.id===value);if(b)return b.reference;const customer=snapshot.customers.find(c=>c.id===value);if(customer)return String(customer.name);const stock=snapshot.lots.find(stock=>stock.id===value);if(stock){const product=snapshot.products.find(product=>product.id===stock.product_id);return `${product?product.blend+' '+product.volume_ml+' ml · ':''}${stock.batch_reference}`;}}
+ if(typeof value==='string'){const outcome=({restock:'Wants to restock',not_yet:'Not yet',reschedule:"Couldn't reach them / try later"} as Record<string,string>)[value];if(outcome)return outcome;const p=snapshot.products.find(p=>p.id===value);if(p)return `${p.blend} · ${p.volume_ml} ml`;const m=snapshot.materials.find(m=>m.id===value);if(m)return String(m.name);const o=snapshot.orders.find(o=>o.id===value);if(o)return o.reference;const b=snapshot.batches.find(b=>b.id===value);if(b)return b.reference;const customer=snapshot.customers.find(c=>c.id===value);if(customer)return String(customer.name);const stock=snapshot.lots.find(stock=>stock.id===value);if(stock){const product=snapshot.products.find(product=>product.id===stock.product_id);return `${product?product.blend+' '+product.volume_ml+' ml · ':''}${stock.batch_reference}`;}}
  return String(value??'Not provided');
 }
