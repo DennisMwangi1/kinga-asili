@@ -43,7 +43,8 @@ Run `supabase/tests/check_ins.sql` against an isolated local test database after
 Apply `supabase/migrations/011_staff_roles_and_product_images.sql`, then deploy the invite function:
 
 1. `supabase functions deploy invite-staff` (from this repository, linked to the Kinga project). It uses the project's built-in `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`; the service key stays in Supabase.
-2. In **Authentication → URL Configuration**, add the workspace's `/welcome` address (for example `https://your-domain/welcome` and `http://localhost:3000/welcome`) to the redirect URLs. Invited staff land there to choose a password.
+2. In **Authentication → URL Configuration**, add the workspace's `/welcome` address (for example `https://your-domain/welcome` and `http://localhost:3000/welcome`) to the redirect URLs. Invited staff land there to choose a password. If an address is missing, Supabase sends the link to the Site URL (the shop); the shop passes invite links on to `/welcome` (`storefront/lib/auth-handoff.ts`), but add every domain staff invite from.
+3. In **Authentication → Email Templates → Invite user**, set the subject to `You're invited to the Kinga Asili workspace` and paste the body from `supabase/templates/invite.html`.
 
 - **Default roles:** Admin, Sales and Cashier (plus the parked Stock keeper and retired Driver) are fixed and keep exactly the database access they had.
 - **Custom roles:** in **Settings → Roles**, the admin builds a role from permissions: orders, check-ins, customers, payments, Home figures, catalogue and staff. The database enforces them at each action (`kinga_authorize`); anything without a permission check, including the parked modules, stays closed to custom roles. Keep `kinga_permissions()` and `permissionCatalogue` in `lib/workspace-navigation.ts` in step.

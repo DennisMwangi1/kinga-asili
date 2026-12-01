@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!--
+  Supabase "Invite user" email. Subject: You're invited to the Kinga Asili workspace
+  Paste into Authentication → Email Templates → Invite user (see README, "Staff, roles and product photos").
+  Variables: .ConfirmationURL signs them in and lands on /welcome; .Data.full_name comes from the invite-staff function.
+  Email-safe: table layout, inline styles, no scripts, web fonts with serif/sans fallbacks.
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>You're invited to the Kinga Asili workspace</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600&family=Gloock&display=swap" rel="stylesheet">
+</head>
+<body style="margin:0;padding:0;background:#e8e0cf;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Set your password to start using the Kinga Asili staff workspace.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#e8e0cf;">
+  <tr>
+    <td align="center" style="padding:32px 16px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background:#f4f0e5;">
+        <tr>
+          <td style="background:#556038;padding:28px 36px;">
+            <p style="margin:0;font-family:'Gloock',Georgia,'Times New Roman',serif;font-size:24px;line-height:1.2;color:#f4f0e5;">Kinga Asili</p>
+            <p style="margin:6px 0 0;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#d8a92f;">Staff workspace</p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:40px 36px 12px;font-family:'DM Sans',Helvetica,Arial,sans-serif;color:#27321d;">
+            <p style="margin:0 0 14px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#556038;">You're invited</p>
+            <h1 style="margin:0 0 20px;font-family:'Gloock',Georgia,'Times New Roman',serif;font-size:32px;line-height:1.15;font-weight:400;color:#27321d;">Welcome to the team{{ if .Data.full_name }}, {{ .Data.full_name }}{{ end }}.</h1>
+            <p style="margin:0 0 16px;font-size:16px;line-height:1.6;">You've been given access to the Kinga Asili workspace, where we keep track of customers, orders and check-ins.</p>
+            <p style="margin:0 0 28px;font-size:16px;line-height:1.6;">Choose a password to get started. You'll sign in with this email address: <strong>{{ .Email }}</strong></p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:0 36px 32px;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td style="background:#27321d;">
+                  <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:16px 28px;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:13px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:#f4f0e5;text-decoration:none;">Set your password &rarr;</a>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:0 36px 36px;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;color:#5b6250;">
+            <p style="margin:0 0 12px;">This link works once and expires after a day. If it has expired, ask the person who invited you to send a new one.</p>
+            <p style="margin:0;">If the button doesn't work, copy this address into your browser:<br><a href="{{ .ConfirmationURL }}" style="color:#556038;word-break:break-all;">{{ .ConfirmationURL }}</a></p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:22px 36px;border-top:1px solid #ddd5c3;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#5b6250;">
+            Not expecting this? You can ignore this email; nothing happens unless you set a password.<br>
+            Kinga Asili &middot; Nairobi, Kenya
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>
