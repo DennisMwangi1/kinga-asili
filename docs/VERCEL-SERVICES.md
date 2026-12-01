@@ -4,7 +4,7 @@ The root `vercel.json` defines two Next.js services with independently scoped in
 
 ## Public routes
 
-- `app` (`.`): `/login`, `/dashboard` and child routes, `/api/operations`, `/api/assistant` and child routes, staff assets, and the workspace PWA.
+- `app` (`.`): `/login`, `/welcome` (invited staff set their password), `/dashboard` and child routes, `/api/operations`, `/api/assistant` and child routes, staff assets, and the workspace PWA.
 - `storefront` (`storefront`): `/`, `/api/catalogue`, `/api/requests`, `/favicon.png`, and the final public catch-all. JavaScript and CSS use `/_storefront/_next/*`.
 - Neither service is internal-only. Staff routes remain protected by the application's staff authentication and database policies; a public rewrite is not an authentication bypass.
 

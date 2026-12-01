@@ -28,6 +28,12 @@
       }
     },
     {
+      "source": "/welcome",
+      "destination": {
+        "service": "app"
+      }
+    },
+    {
       "source": "/dashboard",
       "destination": {
         "service": "app"

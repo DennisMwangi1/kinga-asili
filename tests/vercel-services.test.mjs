@@ -8,7 +8,7 @@ const {storefrontPath}=await loadTs('../storefront/lib/urls.ts');
 const route=path=>config.rewrites.find(rule=>new RegExp('^'+rule.source+'$').test(path))?.destination.service;
 test('the homepage and customer APIs use the storefront while staff pages, APIs and assets stay separate',()=>{
  for(const path of ['/','/api/catalogue','/api/requests','/_storefront/_next/static/chunk.js','/favicon.png'])assert.equal(route(path),'storefront',path);
- for(const path of ['/login','/dashboard','/dashboard/orders','/api/operations','/api/assistant','/api/assistant/conversations','/_next/static/chunk.js','/sw.js','/manifest.webmanifest','/icons/kinga-192.png','/images/botanical.jpg'])assert.equal(route(path),'app',path);
+ for(const path of ['/login','/welcome','/dashboard','/dashboard/orders','/api/operations','/api/assistant','/api/assistant/conversations','/_next/static/chunk.js','/sw.js','/manifest.webmanifest','/icons/kinga-192.png','/images/botanical.jpg'])assert.equal(route(path),'app',path);
  assert.equal(config.rewrites.at(-1).destination.service,'storefront');
  assert.deepEqual(config.redirects,[{source:'/shop/:path*',destination:'/:path*',permanent:false}]);
 });
